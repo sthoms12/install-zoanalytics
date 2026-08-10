@@ -227,6 +227,7 @@ app.get("/zowa.js", (c) => {
   const currentScript = document.currentScript;
   const siteId = currentScript?.getAttribute("data-site") || currentScript?.getAttribute("data-site-id");
   const endpoint = currentScript?.getAttribute("data-endpoint") || new URL("/api/analytics/collect", currentScript?.src || window.location.href).toString();
+  const includeQuery = currentScript?.getAttribute("data-query") !== "exclude";
   if (!siteId || !endpoint || window.__zoanalyticsLoaded) return;
   if (navigator.webdriver) return;
   window.__zoanalyticsLoaded = true;
@@ -254,11 +255,13 @@ app.get("/zowa.js", (c) => {
   };
 
   function payload(extra) {
+    const path = window.location.pathname + (includeQuery ? window.location.search : "");
+    const url = includeQuery ? window.location.href : window.location.origin + window.location.pathname;
     return {
       siteId,
-      path: window.location.pathname + window.location.search,
+      path,
       title: document.title,
-      url: window.location.href,
+      url,
       referrer: document.referrer || null,
       screen: window.screen ? window.screen.width + "x" + window.screen.height : null,
       language: navigator.language || null,
@@ -280,7 +283,7 @@ app.get("/zowa.js", (c) => {
 
   let lastPath = "";
   function pageview() {
-    const nextPath = window.location.pathname + window.location.search;
+    const nextPath = window.location.pathname + (includeQuery ? window.location.search : "");
     if (nextPath === lastPath) return;
     lastPath = nextPath;
     send();
